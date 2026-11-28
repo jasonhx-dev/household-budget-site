@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HomeBudget — Household Budget Planner</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">◐</span>
+    <div>
+      <h1>HomeBudget</h1>
+      <p class="tagline">A calm planner for one household's money</p>
+    </div>
+  </div>
+  <div class="month-picker">
+    <label for="monthSelect">Month</label>
+    <select id="monthSelect" aria-label="Choose month"></select>
+    <button id="prevMonth" type="button" aria-label="Previous month">‹ Prev</button>
+    <button id="nextMonth" type="button" aria-label="Next month">Next ›</button>
+  </div>
+</header>
+
+<nav class="mainnav" aria-label="Main sections">
+  <a href="#dashboard" data-nav="dashboard" class="active">Dashboard</a>
+  <a href="#transactions" data-nav="transactions">Transactions</a>
+  <a href="#budgets" data-nav="budgets">Budgets</a>
+  <a href="#goals" data-nav="goals">Savings Goals</a>
+  <a href="#settings" data-nav="settings">Settings</a>
+</nav>
+
+<main>
+  <!-- DASHBOARD -->
+  <section id="dashboard" class="page active" aria-label="Dashboard">
+    <div class="summary-grid">
+      <div class="card summary income"><span class="label">Income this month</span><strong id="sumIncome">¥0</strong><span class="sub" id="sumIncomeNote"></span></div>
+      <div class="card summary expense"><span class="label">Spent this month</span><strong id="sumExpense">¥0</strong><span class="sub" id="sumExpenseNote"></span></div>
+      <div class="card summary balance"><span class="label">Left over</span><strong id="sumBalance">¥0</strong><span class="sub" id="sumBalanceNote"></span></div>
+      <div class="card summary rate"><span class="label">Savings rate</span><strong id="sumRate">0%</strong><span class="sub">of income kept this month</span></div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <h2>Spending by category</h2>
+        <p class="hint">Where this month's money went.</p>
+        <div class="chart-wrap">
+          <svg id="donut" viewBox="0 0 200 200" role="img" aria-label="Spending by category chart"></svg>
+          <ul id="donutLegend" class="legend"></ul>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Budget at a glance</h2>
+        <p class="hint">The three categories closest to their limit.</p>
+        <div id="glanceBudgets"></div>
+        <p><a href="#budgets" class="linklike" data-goto="budgets">See all budgets →</a></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Recent transactions</h2>
+      <p class="hint">Latest 6 for the selected month.</p>
+      <ul id="recentList" class="txn-list"></ul>
+      <p><a href="#transactions" class="linklike" data-goto="transactions">See all transactions →</a></p>
+    </div>
+  </section>
+
+  <!-- TRANSACTIONS -->
+  <section id="transactions" class="page" aria-label="Transactions">
+    <div class="card">
+      <h2>Add a transaction</h2>
+      <form id="txnForm">
+        <div class="form-grid">
+          <label>Date <input type="date" id="fDate" required></label>
+          <label>Description <input type="text" id="fDesc" placeholder="e.g. Weekly groceries" maxlength="60" required></label>
+          <label>Category
+            <select id="fCat"></select>
+          </label>
+          <label>Type
+            <select id="fType"><option value="expense">Expense</option><option value="income">Income</option></select>
+          </label>
+          <label>Amount (<span class="cur-label">CNY</span>) <input type="number" id="fAmount" min="0.01" step="0.01" placeholder="0.00" required></label>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn primary" id="submitBtn">Add transaction</button>
+          <button type="button" class="btn" id="cancelEdit" hidden>Cancel edit</button>
+          <span id="formMsg" class="msg" role="status"></span>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>All transactions</h2>
+      <div class="filters">
+        <label>Category <select id="filterCat"><option value="all">All categories</option></select></label>
+        <label>Type <select id="filterType"><option value="all">All</option><option value="income">Income</option><option value="expense">Expense</option></select></label>
+        <label>Search <input type="search" id="filterSearch" placeholder="Search description…"></label>
+        <button type="button" class="btn" id="clearFilters">Clear filters</button>
+      </div>
+      <p class="hint" id="txnCount"></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Type</th><th class="num">Amount</th><th>Actions</th></tr></thead>
+          <tbody id="txnBody"></tbody>
+        </table>
+      </div>
+      <p class="hint" id="txnEmpty" hidden>No transactions match these filters. Try clearing them.</p>
+    </div>
+  </section>
+
+  <!-- BUDGETS -->
+  <section id="budgets" class="page" aria-label="Budgets">
+    <div class="card">
+      <h2>Monthly budgets</h2>
+      <p class="hint">Limits reset each month. Edit a limit and the progress bar updates at once. Over-budget categories are marked in red.</p>
+      <div id="budgetList"></div>
+      <p class="hint">Total budgeted this month: <strong id="budgetTotal"></strong> &nbsp;·&nbsp; Total spent: <strong id="budgetSpent"></strong></p>
+    </div>
+    <div class="card">
+      <h2>How budgets work</h2>
+      <p>Set a limit for each spending category at the start of the month. HomeBudget adds up that category's expenses for the selected month and shows how much is left. Nothing is sent anywhere — limits and transactions stay in this browser.</p>
+    </div>
+  </section>
+
+  <!-- GOALS -->
+  <section id="goals" class="page" aria-label="Savings goals">
+    <div class="card">
+      <h2>Savings goals</h2>
+      <p class="hint">Money set aside for something specific.</p>
+      <div id="goalList"></div>
+    </div>
+    <div class="card">
+      <h2>Add a new goal</h2>
+      <form id="goalForm">
+        <div class="form-grid">
+          <label>Goal name <input type="text" id="gName" placeholder="e.g. New washing machine" maxlength="50" required></label>
+          <label>Target amount (<span class="cur-label">CNY</span>) <input type="number" id="gTarget" min="1" step="1" placeholder="5000" required></label>
+          <label>Already saved (<span class="cur-label">CNY</span>) <input type="number" id="gSaved" min="0" step="1" value="0" required></label>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn primary">Add goal</button>
+          <span id="goalMsg" class="msg" role="status"></span>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="settings" class="page" aria-label="Settings">
+    <div class="card">
+      <h2>Settings</h2>
+      <label class="setting-row">Household name
+        <input type="text" id="householdName" maxlength="40">
+      </label>
+      <div class="setting-row">
+        <span>Display currency</span>
+        <div class="seg" role="group" aria-label="Display currency">
+          <button type="button" id="curCNY" class="seg-btn active">CNY ¥</button>
+          <button type="button" id="curUSD" class="seg-btn">USD $</button>
+        </div>
+        <p class="hint">Amounts are stored in CNY. USD is shown at ¥7.20 = $1 for display only.</p>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn primary" id="saveSettings">Save settings</button>
+        <span id="settingsMsg" class="msg" role="status"></span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Your data</h2>
+      <p>Everything is stored in this browser (localStorage). No account, no network, nothing leaves your computer.</p>
+      <div class="form-actions">
+        <button type="button" class="btn" id="exportData">Download my data (JSON)</button>
+        <button type="button" class="btn danger" id="resetData">Reset to sample data</button>
+      </div>
+      <p class="hint" id="dataMsg" role="status"></p>
+    </div>
+    <div class="card">
+      <h2>About HomeBudget</h2>
+      <p>HomeBudget is a small offline household budget planner. Add income and expenses, watch each category against its monthly limit, and keep savings goals in sight. Built as a single static site with no external requests.</p>
+    </div>
+  </section>
+</main>
+
+<footer><p>HomeBudget · Works offline · Your data stays in your browser · Sample household: the Chen family, November 2026</p></footer>
+<script src="app.js"></script>
+</body>
+</html>
